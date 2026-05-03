@@ -1,0 +1,359 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  StyleSheet, 
+  View, 
+  ScrollView, 
+  TouchableOpacity, 
+  Image, 
+  ActivityIndicator, 
+  TextInput,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Modal,
+  FlatList,
+  StatusBar
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { ThemedText } from '../components/themed-text';
+import { ThemedView } from '../components/themed-view';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { API_URL } from './config';
+
+const getFileUri = (path: string) => {
+  if (!path) return 'https://via.placeholder.com/150';
+  if (path.startsWith('http')) return path;
+  return `http://192.168.1.198:5000${path}`;
+};
+
+export default function ProfileScreen() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  
+  const [filieres, setFilieres] = useState<any[]>([]);
+  const [niveaux, setNiveaux] = useState<any[]>([]);
+  const [showPicker, setShowPicker] = useState<{type: 'filiere' | 'niveau', visible: boolean}>({type: 'filiere', visible: false});
+
+  useEffect(() => {
+    fetchProfile();
+    fetchLists();
+  }, []);
+
+  const fetchProfile = async () => {
+    try {
+      const response = await fetch(`${API_URL}/etudiants/profil/1`);
+      const data = await response.json();
+      if (data.success) {
+        setUser(data.data);
+      }
+    } catch (error) {
+      Alert.alert('Erreur', 'Impossible de charger le profil');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchLists = async () => {
+    try {
+      const [resF, resN] = await Promise.all([
+        fetch(`${API_URL}/etudiants/filieres`),
+        fetch(`${API_URL}/etudiants/niveaux`)
+      ]);
+      const dataF = await resF.json();
+      const dataN = await resN.json();
+      if (dataF.success) setFilieres(dataF.data);
+      if (dataN.success) setNiveaux(dataN.data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handlePickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      uploadPhoto(result.assets[0].uri);
+    }
+  };
+
+  const uploadPhoto = async (uri: string) => {
+    setSaving(true);
+    const formData = new FormData();
+    const uriParts = uri.split('.');
+    const fileType = uriParts[uriParts.length - 1];
+
+    formData.append('photo', {
+      uri,
+      name: `photo.${fileType}`,
+      type: `image/${fileType}`,
+    } as any);
+
+    try {
+      const response = await fetch(`${API_URL}/etudiants/profil/1/photo`, {
+        method: 'PUT',
+        body: formData,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      const data = await response.json();
+      if (data.success) {
+        setUser({ ...user, photo: data.photo });
+        Alert.alert('Succès', 'Photo de profil mise à jour !');
+      } else {
+        Alert.alert('Erreur', data.message || 'Échec de l\'upload');
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Erreur', 'Erreur réseau lors de l\'upload');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const response = await fetch(`${API_URL}/etudiants/profil/1`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(user),
+      });
+      const data = await response.json();
+      if (data.success) {
+        setEditing(false);
+        Alert.alert('Succès', 'Profil mis à jour !');
+        fetchProfile();
+      }
+    } catch (error) {
+      Alert.alert('Erreur', 'Impossible de sauvegarder');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading || !user) return (
+    <ThemedView style={styles.centered}><ActivityIndicator size="large" color="#6366f1" /></ThemedView>
+  );
+
+  const SelectionModal = () => (
+    <Modal visible={showPicker.visible} transparent animationType="slide">
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent}>
+          <View style={styles.modalHandle} />
+          <ThemedText style={styles.modalTitle}>Choisir {showPicker.type === 'filiere' ? 'votre filière' : 'votre niveau'}</ThemedText>
+          <FlatList
+            data={showPicker.type === 'filiere' ? filieres : niveaux}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={({ item }) => (
+              <TouchableOpacity 
+                style={styles.modalItem}
+                onPress={() => {
+                  if (showPicker.type === 'filiere') {
+                    setUser({...user, id_filiere: item.id, filiere_nom: item.nom, departement_nom: item.departement_nom});
+                  } else {
+                    setUser({...user, id_niveau: item.id, niveau_libelle: item.libelle});
+                  }
+                  setShowPicker({...showPicker, visible: false});
+                }}
+              >
+                <ThemedText style={styles.modalItemText}>{item.nom || item.libelle}</ThemedText>
+                {((showPicker.type === 'filiere' && user.id_filiere === item.id) || 
+                  (showPicker.type === 'niveau' && user.id_niveau === item.id)) && (
+                  <Ionicons name="checkmark-circle" size={20} color="#6366f1" />
+                )}
+              </TouchableOpacity>
+            )}
+          />
+          <TouchableOpacity style={styles.closeBtn} onPress={() => setShowPicker({...showPicker, visible: false})}>
+            <ThemedText style={styles.closeBtnText}>Fermer</ThemedText>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const InfoRow = ({ label, value, icon, field, isSelect, keyboardType = 'default' }: any) => (
+    <View style={styles.infoRow}>
+      <View style={styles.iconBox}>
+        <Ionicons name={icon} size={20} color="#6366f1" />
+      </View>
+      <View style={styles.infoTextContainer}>
+        <ThemedText style={styles.infoLabel}>{label}</ThemedText>
+        {editing && field ? (
+          isSelect ? (
+            <TouchableOpacity 
+              style={styles.selectBox} 
+              onPress={() => setShowPicker({type: field === 'id_filiere' ? 'filiere' : 'niveau', visible: true})}
+            >
+              <ThemedText style={styles.infoValue}>{value || 'Sélectionner...'}</ThemedText>
+              <Ionicons name="chevron-down" size={16} color="#6366f1" />
+            </TouchableOpacity>
+          ) : (
+            <TextInput 
+              style={styles.editInput} 
+              value={value} 
+              keyboardType={keyboardType}
+              onChangeText={(text) => setUser({...user, [field]: text})}
+            />
+          )
+        ) : (
+          <ThemedText style={styles.infoValue}>{value || 'Non renseigné'}</ThemedText>
+        )}
+      </View>
+    </View>
+  );
+
+  return (
+    <ThemedView style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      <SelectionModal />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <View style={styles.profileHeaderContent}>
+            <View style={styles.avatarContainer}>
+              <Image source={{ uri: getFileUri(user.photo) }} style={styles.avatar} />
+              <TouchableOpacity style={styles.editAvatarBtn} onPress={handlePickImage} disabled={saving}>
+                {saving ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="camera" size={18} color="#fff" />}
+              </TouchableOpacity>
+            </View>
+            <ThemedText style={styles.userName}>{user.prenom} {user.nom}</ThemedText>
+            <View style={styles.badgeMatricule}>
+              <ThemedText style={styles.userMatricule}>{user.matricule}</ThemedText>
+            </View>
+          </View>
+        </View>
+
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="school" size={20} color="#6366f1" />
+              <ThemedText style={styles.sectionTitle}>Parcours Académique</ThemedText>
+            </View>
+            <View style={styles.card}>
+              <InfoRow label="Département" value={user.departement_nom} icon="business-outline" />
+              <InfoRow label="Filière" value={user.filiere_nom} icon="book-outline" field="id_filiere" isSelect />
+              <InfoRow label="Niveau" value={user.niveau_libelle} icon="stats-chart-outline" field="id_niveau" isSelect />
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="call" size={20} color="#6366f1" />
+              <ThemedText style={styles.sectionTitle}>Coordonnées</ThemedText>
+            </View>
+            <View style={styles.card}>
+              <InfoRow label="Email" value={user.email} icon="mail-outline" />
+              <InfoRow label="Téléphone" value={user.telephone} icon="phone-portrait-outline" field="telephone" keyboardType="phone-pad" />
+              <View style={styles.locationContainer}>
+                <InfoRow label="Commune" value={user.commune} icon="location-outline" field="commune" />
+                <View style={styles.divider} />
+                <InfoRow label="Quartier" value={user.quartier} icon="navigate-outline" field="quartier" />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="person" size={20} color="#6366f1" />
+              <ThemedText style={styles.sectionTitle}>Filiation & État-civil</ThemedText>
+            </View>
+            <View style={styles.card}>
+              <InfoRow label="Sexe" value={user.sexe === 'M' ? 'Masculin' : 'Féminin'} icon="male-female-outline" />
+              <InfoRow label="Nom du Père" value={user.nom_pere} icon="person-outline" field="nom_pere" />
+              <InfoRow label="Nom de la Mère" value={user.nom_mere} icon="person-outline" field="nom_mere" />
+            </View>
+          </View>
+
+          <View style={styles.actionSection}>
+            <TouchableOpacity 
+              style={[styles.mainBtn, editing ? styles.saveBtn : styles.editBtn]} 
+              onPress={editing ? handleSave : () => setEditing(true)}
+              activeOpacity={0.8}
+            >
+              {saving ? <ActivityIndicator color="#fff" /> : (
+                <>
+                  <Ionicons name={editing ? "checkmark-done-circle" : "create"} size={22} color="#fff" />
+                  <ThemedText style={styles.btnText}>{editing ? "Confirmer les changements" : "Modifier mon profil"}</ThemedText>
+                </>
+              )}
+            </TouchableOpacity>
+            {editing && (
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => {setEditing(false); fetchProfile();}}>
+                <ThemedText style={styles.cancelBtnText}>Annuler l'édition</ThemedText>
+              </TouchableOpacity>
+            )}
+          </View>
+          <View style={{ height: 50 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#f8fafc' },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header: { 
+    backgroundColor: '#6366f1', 
+    paddingTop: 60, 
+    paddingBottom: 40, 
+    borderBottomLeftRadius: 40, 
+    borderBottomRightRadius: 40, 
+    alignItems: 'center',
+    shadowColor: '#6366f1',
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    elevation: 10
+  },
+  backBtn: { position: 'absolute', top: 50, left: 20, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
+  profileHeaderContent: { alignItems: 'center' },
+  avatarContainer: { position: 'relative', marginBottom: 20 },
+  avatar: { width: 120, height: 120, borderRadius: 60, borderWidth: 4, borderColor: '#fff' },
+  editAvatarBtn: { position: 'absolute', bottom: 5, right: 5, backgroundColor: '#4f46e5', width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center', borderWidth: 3, borderColor: '#fff' },
+  userName: { color: '#fff', fontSize: 24, fontWeight: '900', letterSpacing: 0.5 },
+  badgeMatricule: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20, marginTop: 8 },
+  userMatricule: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  content: { flex: 1, paddingHorizontal: 20, paddingTop: 25 },
+  section: { marginBottom: 30 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 15, marginLeft: 5 },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#1e293b' },
+  card: { backgroundColor: '#fff', borderRadius: 24, padding: 10, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 15, elevation: 3 },
+  infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 10 },
+  iconBox: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#f5f3ff', justifyContent: 'center', alignItems: 'center', marginRight: 15 },
+  infoTextContainer: { flex: 1 },
+  infoLabel: { fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', fontWeight: '800', letterSpacing: 0.5 },
+  infoValue: { fontSize: 15, color: '#334155', marginTop: 3, fontWeight: '600' },
+  editInput: { fontSize: 15, color: '#6366f1', marginTop: 3, padding: 0, fontWeight: '700', borderBottomWidth: 1, borderBottomColor: '#6366f1' },
+  selectBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 3 },
+  locationContainer: { borderTopWidth: 1, borderTopColor: '#f1f5f9' },
+  divider: { height: 1, backgroundColor: '#f1f5f9', marginHorizontal: 15 },
+  actionSection: { marginTop: 10, gap: 12 },
+  mainBtn: { height: 60, borderRadius: 20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12, shadowColor: '#6366f1', shadowOpacity: 0.2, shadowRadius: 10, elevation: 5 },
+  editBtn: { backgroundColor: '#6366f1' },
+  saveBtn: { backgroundColor: '#10b981' },
+  btnText: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  cancelBtn: { height: 50, justifyContent: 'center', alignItems: 'center' },
+  cancelBtnText: { color: '#ef4444', fontWeight: '800', fontSize: 15 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.6)', justifyContent: 'flex-end' },
+  modalContent: { backgroundColor: '#fff', borderTopLeftRadius: 40, borderTopRightRadius: 40, padding: 25, maxHeight: '80%' },
+  modalHandle: { width: 40, height: 5, backgroundColor: '#e2e8f0', borderRadius: 3, alignSelf: 'center', marginBottom: 20 },
+  modalTitle: { fontSize: 20, fontWeight: '900', color: '#1e293b', marginBottom: 20, textAlign: 'center' },
+  modalItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  modalItemText: { fontSize: 16, fontWeight: '600', color: '#334155' },
+  closeBtn: { marginTop: 20, padding: 18, alignItems: 'center', backgroundColor: '#f1f5f9', borderRadius: 20 },
+  closeBtnText: { fontWeight: '800', color: '#6366f1', fontSize: 16 }
+});
