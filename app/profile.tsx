@@ -1,31 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  ScrollView, 
-  TouchableOpacity, 
-  Image, 
-  ActivityIndicator, 
-  TextInput,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Modal,
-  FlatList,
-  StatusBar
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { ThemedText } from '../components/themed-text';
-import { ThemedView } from '../components/themed-view';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { API_URL } from './config';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import {
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    Image,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    TextInput,
+    TouchableOpacity,
+    View
+} from 'react-native';
+import { ThemedText } from '../components/themed-text';
+import { ThemedView } from '../components/themed-view';
+import { API_URL } from './(config)/config';
 
 const getFileUri = (path: string) => {
   if (!path) return 'https://via.placeholder.com/150';
   if (path.startsWith('http')) return path;
-  return `http://192.168.1.198:5000${path}`;
+  return `${API_URL.replace('/api', '')}${path}`;
 };
+
 
 export default function ProfileScreen() {
   const router = useRouter();

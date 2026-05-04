@@ -13,6 +13,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
 import { Ionicons } from '@expo/vector-icons';
+import { API_URL } from './(config)/config';
+
 
 export default function EntrepriseDetailsScreen() {
   const router = useRouter();
@@ -26,7 +28,8 @@ export default function EntrepriseDetailsScreen() {
 
   const fetchEntreprise = async () => {
     try {
-      const response = await fetch(`http://192.168.1.198:5000/api/etudiants/entreprises`);
+      const response = await fetch(`${API_URL}/etudiants/entreprises`);
+
       const data = await response.json();
       if (data.success) {
         // Sécurité pour l'ID qui peut être une string ou un array

@@ -1,19 +1,19 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  ScrollView,
-  View,
-  StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
-  Image,
-  Dimensions,
-  RefreshControl,
-} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+    ActivityIndicator,
+    Dimensions,
+    Image,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from 'react-native';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
-import { Ionicons } from '@expo/vector-icons';
-import { API_URL } from './config';
+import { API_URL } from './(config)/config';
 
 const { width } = Dimensions.get('window');
 const UPLOADS_BASE = API_URL.replace('/api', '');

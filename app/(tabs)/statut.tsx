@@ -1,18 +1,21 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  ScrollView, 
-  View, 
-  StyleSheet, 
-  ActivityIndicator, 
-  RefreshControl,
-  Dimensions,
-  TouchableOpacity
-} from 'react-native';
+import Header from '@/components/Header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import Header from '@/components/Header';
 import { Ionicons } from '@expo/vector-icons';
-import { API_URL } from '../config';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+    ActivityIndicator,
+    Dimensions,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+    Modal,
+    Image
+} from 'react-native';
+
+import { API_URL } from '../(config)/config';
 
 const { width } = Dimensions.get('window');
 
@@ -28,6 +31,9 @@ export default function StatutScreen() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedDetails, setSelectedDetails] = useState<any>(null);
+  const [modalVisible, setModalVisible] = useState(false);
+
 
   const fetchData = async () => {
     try {
@@ -203,11 +209,15 @@ export default function StatutScreen() {
                   </ThemedText>
                 )}
               </View>
-              <TouchableOpacity style={styles.viewDocBtn}>
+              <TouchableOpacity 
+                style={styles.viewDocBtn}
+                onPress={() => { setSelectedDetails(stageActuel); setModalVisible(true); }}
+              >
                 <ThemedText style={styles.viewDocText}>Détails stage</ThemedText>
               </TouchableOpacity>
             </View>
           </View>
+
         )}
 
         {/* Applications List */}
@@ -254,7 +264,7 @@ export default function StatutScreen() {
                       {new Date(cand.date_candidature).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                     </ThemedText>
                   </View>
-                  <TouchableOpacity>
+                  <TouchableOpacity onPress={() => { setSelectedDetails(cand); setModalVisible(true); }}>
                     <ThemedText style={styles.detailsLink}>Voir détails</ThemedText>
                   </TouchableOpacity>
                 </View>
@@ -263,6 +273,118 @@ export default function StatutScreen() {
           )}
         </View>
       </ScrollView>
+
+      {/* Modal de Détails */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalHeaderInfo}>
+                <View style={styles.modalIconBox}>
+                  <Ionicons name="briefcase" size={24} color="#6366f1" />
+                </View>
+                <View>
+                  <ThemedText style={styles.modalTitle}>{selectedDetails?.offre_titre}</ThemedText>
+                  <ThemedText style={styles.modalSubtitle}>{selectedDetails?.entreprise_nom || selectedDetails?.universite_nom}</ThemedText>
+                </View>
+              </View>
+              <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeBtn}>
+                <Ionicons name="close" size={24} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScroll}>
+              {/* Statut et Date Entretien */}
+              <View style={styles.decisionCard}>
+                <View style={[styles.statusTag, { backgroundColor: (STATUS_COLORS[selectedDetails?.statut] || STATUS_COLORS.default) + '20' }]}>
+                  <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[selectedDetails?.statut] || STATUS_COLORS.default }]} />
+                  <ThemedText style={[styles.statusTagText, { color: STATUS_COLORS[selectedDetails?.statut] || STATUS_COLORS.default }]}>
+                    Candidature {selectedDetails?.statut}
+                  </ThemedText>
+                </View>
+
+                {selectedDetails?.date_entretien && (
+                  <View style={styles.interviewBox}>
+                    <Ionicons name="calendar" size={20} color="#6366f1" />
+                    <View>
+                      <ThemedText style={styles.interviewLabel}>Date d'entretien prévue</ThemedText>
+                      <ThemedText style={styles.interviewValue}>
+                        {new Date(selectedDetails.date_entretien).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                      </ThemedText>
+                    </View>
+                  </View>
+                )}
+
+                {selectedDetails?.commentaire_entreprise && (
+                  <View style={styles.feedbackBox}>
+                    <ThemedText style={styles.feedbackLabel}>Note du recruteur :</ThemedText>
+                    <ThemedText style={styles.feedbackText}>"{selectedDetails.commentaire_entreprise}"</ThemedText>
+                  </View>
+                )}
+              </View>
+
+              {/* Description de l'offre */}
+              <View style={styles.infoSection}>
+                <ThemedText style={styles.infoSectionTitle}>Description de l'offre</ThemedText>
+                <ThemedText style={styles.infoDescription}>
+                  {selectedDetails?.offre_desc || "Aucune description détaillée disponible pour cette offre."}
+                </ThemedText>
+              </View>
+
+              {/* Détails logistiques */}
+              <View style={styles.logisticsGrid}>
+                <View style={styles.logisticsItem}>
+                  <Ionicons name="location" size={18} color="#64748b" />
+                  <ThemedText style={styles.logisticsText}>{selectedDetails?.lieu || 'Lieu non spécifié'}</ThemedText>
+                </View>
+                <View style={styles.logisticsItem}>
+                  <Ionicons name="time" size={18} color="#64748b" />
+                  <ThemedText style={styles.logisticsText}>{selectedDetails?.duree || 'Durée non spécifiée'}</ThemedText>
+                </View>
+                <View style={styles.logisticsItem}>
+                  <Ionicons name="calendar-outline" size={18} color="#64748b" />
+                  <ThemedText style={styles.logisticsText}>
+                    Du {selectedDetails?.date_debut ? new Date(selectedDetails.date_debut).toLocaleDateString('fr-FR') : '??'} 
+                    au {selectedDetails?.date_fin ? new Date(selectedDetails.date_fin).toLocaleDateString('fr-FR') : '??'}
+                  </ThemedText>
+                </View>
+              </View>
+
+              {/* Contact de l'organisme */}
+              {(selectedDetails?.entreprise_email || selectedDetails?.entreprise_phone) && (
+                <View style={[styles.infoSection, { marginTop: 25, borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 20 }]}>
+                  <ThemedText style={styles.infoSectionTitle}>Contact de l'organisme</ThemedText>
+                  <View style={styles.logisticsGrid}>
+                    {selectedDetails?.entreprise_email && (
+                      <View style={styles.logisticsItem}>
+                        <Ionicons name="mail" size={18} color="#6366f1" />
+                        <ThemedText style={styles.logisticsText}>{selectedDetails.entreprise_email}</ThemedText>
+                      </View>
+                    )}
+                    {selectedDetails?.entreprise_phone && (
+                      <View style={styles.logisticsItem}>
+                        <Ionicons name="phone-portrait" size={18} color="#10b981" />
+                        <ThemedText style={styles.logisticsText}>{selectedDetails.entreprise_phone}</ThemedText>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              )}
+
+            </ScrollView>
+
+            <TouchableOpacity style={styles.modalActionBtn} onPress={() => setModalVisible(false)}>
+              <ThemedText style={styles.modalActionText}>Fermer</ThemedText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </ThemedView>
   );
 }
@@ -330,5 +452,41 @@ const styles = StyleSheet.create({
   detailsLink: { fontSize: 11, color: '#6366f1', fontWeight: '800' },
 
   emptyContainer: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: '#94a3b8', fontSize: 14, fontWeight: '600', marginTop: 10 }
+  emptyText: { color: '#94a3b8', fontSize: 14, fontWeight: '600', marginTop: 10 },
+
+  // Modal Styles
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.7)', justifyContent: 'flex-end' },
+  modalContent: { backgroundColor: '#fff', borderTopLeftRadius: 32, borderTopRightRadius: 32, height: '85%', paddingBottom: 40 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 25, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
+  modalHeaderInfo: { flexDirection: 'row', alignItems: 'center', gap: 15, flex: 1 },
+  modalIconBox: { width: 50, height: 50, borderRadius: 15, backgroundColor: '#f5f3ff', justifyContent: 'center', alignItems: 'center' },
+  modalTitle: { fontSize: 18, fontWeight: '900', color: '#1e293b' },
+  modalSubtitle: { fontSize: 14, color: '#64748b', fontWeight: '600' },
+  closeBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#f1f5f9', justifyContent: 'center', alignItems: 'center' },
+  
+  modalScroll: { padding: 25 },
+  decisionCard: { backgroundColor: '#f8fafc', borderRadius: 24, padding: 20, marginBottom: 25, borderWidth: 1, borderColor: '#f1f5f9' },
+  statusTag: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, marginBottom: 15 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusTagText: { fontSize: 12, fontWeight: '900', textTransform: 'uppercase' },
+  
+  interviewBox: { flexDirection: 'row', alignItems: 'center', gap: 15, backgroundColor: '#fff', padding: 15, borderRadius: 16, marginBottom: 15, borderWidth: 1, borderColor: '#e2e8f0' },
+  interviewLabel: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase' },
+  interviewValue: { fontSize: 14, fontWeight: '800', color: '#1e293b' },
+  
+  feedbackBox: { borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 15 },
+  feedbackLabel: { fontSize: 11, fontWeight: '700', color: '#64748b', marginBottom: 5 },
+  feedbackText: { fontSize: 14, color: '#475569', fontWeight: '500', lineHeight: 20, fontStyle: 'italic' },
+  
+  infoSection: { marginBottom: 25 },
+  infoSectionTitle: { fontSize: 16, fontWeight: '800', color: '#1e293b', marginBottom: 10 },
+  infoDescription: { fontSize: 14, color: '#475569', lineHeight: 22, fontWeight: '500' },
+  
+  logisticsGrid: { gap: 12 },
+  logisticsItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logisticsText: { fontSize: 13, color: '#64748b', fontWeight: '600' },
+  
+  modalActionBtn: { marginHorizontal: 25, backgroundColor: '#1e293b', height: 55, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
+  modalActionText: { color: '#fff', fontSize: 15, fontWeight: '800' }
 });
+

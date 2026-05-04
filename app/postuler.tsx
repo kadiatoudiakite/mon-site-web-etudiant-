@@ -1,22 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  TouchableOpacity, 
-  ScrollView, 
-  Alert, 
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Image
-} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import {
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View
+} from 'react-native';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
-import { Ionicons } from '@expo/vector-icons';
-import * as DocumentPicker from 'expo-document-picker';
-import { API_URL } from './config';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_URL } from './(config)/config';
 
 export default function PostulerScreen() {
   const router = useRouter();

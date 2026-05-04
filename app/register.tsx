@@ -14,6 +14,8 @@ import { useRouter } from 'expo-router';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
 import { Ionicons } from '@expo/vector-icons';
+import { API_URL } from './(config)/config';
+
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -36,7 +38,8 @@ export default function RegisterScreen() {
 
     setLoading(true);
     try {
-      const response = await fetch('http://192.168.1.198:5000/api/etudiants/register', {
+      const response = await fetch(`${API_URL}/etudiants/register`, {
+
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

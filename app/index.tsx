@@ -1,21 +1,21 @@
-import React, { useState } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  TextInput, 
-  TouchableOpacity, 
-  KeyboardAvoidingView, 
-  Platform, 
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-  Dimensions
-} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import {
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    TextInput,
+    TouchableOpacity,
+    View
+} from 'react-native';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
-import { Ionicons } from '@expo/vector-icons';
-import { API_URL } from './config';
+import { API_URL } from './(config)/config';
 
 const { width } = Dimensions.get('window');
 
@@ -53,7 +53,7 @@ export default function LoginScreen() {
       }
     } catch (error) {
       console.error('Erreur Fetch Login:', error);
-      Alert.alert('Erreur de connexion', 'Le serveur est injoignable. Vérifiez l\'adresse IP (' + '192.168.1.198' + ') et que le serveur tourne.');
+      Alert.alert('Erreur de connexion', 'Le serveur est injoignable. Vérifiez que votre ordinateur et votre téléphone sont sur le même réseau Wi-Fi.');
     } finally {
       setLoading(false);
     }
