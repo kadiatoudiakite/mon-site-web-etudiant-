@@ -14,6 +14,7 @@ import {
     Modal,
     Image
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { API_URL } from '../(config)/config';
 
@@ -27,6 +28,36 @@ const STATUS_COLORS: any = {
   'default': '#94a3b8'
 };
 
+const parseSafeDate = (dateVal: any) => {
+  if (!dateVal) return null;
+  try {
+    if (typeof dateVal === 'string') {
+      const formatted = dateVal.includes(' ') && !dateVal.includes('T') ? dateVal.replace(' ', 'T') : dateVal;
+      const d = new Date(formatted);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    const d = new Date(dateVal);
+    return isNaN(d.getTime()) ? null : d;
+  } catch {
+    return null;
+  }
+};
+
+const formatDateShort = (dateVal: any) => {
+  const d = parseSafeDate(dateVal);
+  return d ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'Non définie';
+};
+
+const formatDateLong = (dateVal: any) => {
+  const d = parseSafeDate(dateVal);
+  return d ? d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Non définie';
+};
+
+const formatDateSimple = (dateVal: any) => {
+  const d = parseSafeDate(dateVal);
+  return d ? d.toLocaleDateString('fr-FR') : '??';
+};
+
 export default function StatutScreen() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -37,7 +68,12 @@ export default function StatutScreen() {
 
   const fetchData = async () => {
     try {
-      const response = await fetch(`${API_URL}/etudiants/status/summary/1`); // ID 1 simulé
+      const token = await AsyncStorage.getItem('token');
+      const response = await fetch(`${API_URL}/etudiants/status/summary`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
       const result = await response.json();
       if (result.success) {
         setData(result.data);
@@ -169,6 +205,16 @@ export default function StatutScreen() {
                   }
                 ]} 
               />
+              <View 
+                style={[
+                  styles.progressBarFill, 
+                  { 
+                    left: `${stats.total > 0 ? ((stats.acceptes + stats.en_attente) / stats.total) * 100 : 0}%`,
+                    width: `${stats.total > 0 ? (stats.refuses / stats.total) * 100 : 0}%`,
+                    backgroundColor: '#ef4444'
+                  }
+                ]} 
+              />
             </View>
 
             <View style={styles.chartLegend}>
@@ -201,7 +247,7 @@ export default function StatutScreen() {
             <View style={styles.activeFooter}>
               <View>
                 <ThemedText style={styles.activeDate}>
-                  {stageActuel.date_debut ? `Début: ${new Date(stageActuel.date_debut).toLocaleDateString('fr-FR')}` : 'Date non définie'}
+                  Début: {formatDateSimple(stageActuel.date_debut)}
                 </ThemedText>
                 {stageActuel.duree && (
                   <ThemedText style={[styles.activeDate, { marginTop: 2, opacity: 0.8 }]}>
@@ -261,7 +307,7 @@ export default function StatutScreen() {
                   <View style={styles.dateBox}>
                     <Ionicons name="calendar-outline" size={12} color="#94a3b8" />
                     <ThemedText style={styles.candDate}>
-                      {new Date(cand.date_candidature).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                      {formatDateShort(cand.date_candidature)}
                     </ThemedText>
                   </View>
                   <TouchableOpacity onPress={() => { setSelectedDetails(cand); setModalVisible(true); }}>
@@ -314,7 +360,7 @@ export default function StatutScreen() {
                     <View>
                       <ThemedText style={styles.interviewLabel}>Date d'entretien prévue</ThemedText>
                       <ThemedText style={styles.interviewValue}>
-                        {new Date(selectedDetails.date_entretien).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                        {formatDateLong(selectedDetails.date_entretien)}
                       </ThemedText>
                     </View>
                   </View>
@@ -349,8 +395,7 @@ export default function StatutScreen() {
                 <View style={styles.logisticsItem}>
                   <Ionicons name="calendar-outline" size={18} color="#64748b" />
                   <ThemedText style={styles.logisticsText}>
-                    Du {selectedDetails?.date_debut ? new Date(selectedDetails.date_debut).toLocaleDateString('fr-FR') : '??'} 
-                    au {selectedDetails?.date_fin ? new Date(selectedDetails.date_fin).toLocaleDateString('fr-FR') : '??'}
+                    Du {formatDateSimple(selectedDetails?.date_debut)} au {formatDateSimple(selectedDetails?.date_fin)}
                   </ThemedText>
                 </View>
               </View>

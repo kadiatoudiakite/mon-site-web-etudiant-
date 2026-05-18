@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import {
     Alert,
     FlatList,
     Image,
+    Keyboard,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -34,22 +36,53 @@ export default function ProfileScreen() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [token, setToken] = useState<string>('');
   
   const [filieres, setFilieres] = useState<any[]>([]);
   const [niveaux, setNiveaux] = useState<any[]>([]);
   const [showPicker, setShowPicker] = useState<{type: 'filiere' | 'niveau', visible: boolean}>({type: 'filiere', visible: false});
 
+  // Refs pour la navigation entre les champs
+  const telephoneRef = React.useRef<TextInput>(null);
+  const communeRef = React.useRef<TextInput>(null);
+  const quartierRef = React.useRef<TextInput>(null);
+  const nomPereRef = React.useRef<TextInput>(null);
+  const nomMereRef = React.useRef<TextInput>(null);
+
   useEffect(() => {
-    fetchProfile();
+    loadTokenAndProfile();
     fetchLists();
   }, []);
 
-  const fetchProfile = async () => {
+  const loadTokenAndProfile = async () => {
     try {
-      const response = await fetch(`${API_URL}/etudiants/profil/1`);
+      const storedToken = await AsyncStorage.getItem('token');
+      if (!storedToken) {
+        Alert.alert('Erreur', 'Token non trouvé. Veuillez vous reconnecter.');
+        router.replace('/');
+        return;
+      }
+      
+      setToken(storedToken);
+      fetchProfile(storedToken);
+    } catch (error) {
+      console.error('Erreur lors du chargement du token:', error);
+      Alert.alert('Erreur', 'Impossible de charger vos informations');
+    }
+  };
+
+  const fetchProfile = async (authToken: string) => {
+    try {
+      const response = await fetch(`${API_URL}/etudiants/profil/me`, {
+        headers: { 'Authorization': `Bearer ${authToken}` }
+      });
       const data = await response.json();
       if (data.success) {
         setUser(data.data);
+        // Mettre à jour le stockage
+        await AsyncStorage.setItem('user', JSON.stringify(data.data));
+      } else {
+        Alert.alert('Erreur', data.message || 'Impossible de charger le profil');
       }
     } catch (error) {
       Alert.alert('Erreur', 'Impossible de charger le profil');
@@ -87,6 +120,11 @@ export default function ProfileScreen() {
   };
 
   const uploadPhoto = async (uri: string) => {
+    if (!token) {
+      Alert.alert('Erreur', 'Token non trouvé. Veuillez vous reconnecter.');
+      return;
+    }
+
     setSaving(true);
     const formData = new FormData();
     const uriParts = uri.split('.');
@@ -99,12 +137,12 @@ export default function ProfileScreen() {
     } as any);
 
     try {
-      const response = await fetch(`${API_URL}/etudiants/profil/1/photo`, {
+      const response = await fetch(`${API_URL}/etudiants/profil/me/photo`, {
         method: 'PUT',
         body: formData,
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`
         },
       });
       const data = await response.json();
@@ -123,18 +161,28 @@ export default function ProfileScreen() {
   };
 
   const handleSave = async () => {
+    if (!token) {
+      Alert.alert('Erreur', 'Token non trouvé. Veuillez vous reconnecter.');
+      return;
+    }
+
     setSaving(true);
     try {
-      const response = await fetch(`${API_URL}/etudiants/profil/1`, {
+      const response = await fetch(`${API_URL}/etudiants/profil/me`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(user),
       });
       const data = await response.json();
       if (data.success) {
         setEditing(false);
         Alert.alert('Succès', 'Profil mis à jour !');
-        fetchProfile();
+        fetchProfile(token);
+      } else {
+        Alert.alert('Erreur', data.message || 'Impossible de sauvegarder');
       }
     } catch (error) {
       Alert.alert('Erreur', 'Impossible de sauvegarder');
@@ -184,7 +232,7 @@ export default function ProfileScreen() {
     </Modal>
   );
 
-  const InfoRow = ({ label, value, icon, field, isSelect, keyboardType = 'default' }: any) => (
+  const InfoRow = ({ label, value, icon, field, isSelect, keyboardType = 'default', inputRef, returnKeyType = 'next', onSubmitEditing, isLastField = false }: any) => (
     <View style={styles.infoRow}>
       <View style={styles.iconBox}>
         <Ionicons name={icon} size={20} color="#6366f1" />
@@ -202,10 +250,14 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           ) : (
             <TextInput 
+              ref={inputRef}
               style={styles.editInput} 
               value={value} 
               keyboardType={keyboardType}
+              returnKeyType={returnKeyType}
+              onSubmitEditing={isLastField ? () => Keyboard.dismiss() : onSubmitEditing}
               onChangeText={(text) => setUser({...user, [field]: text})}
+              blurOnSubmit={isLastField}
             />
           )
         ) : (
@@ -258,11 +310,33 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.card}>
               <InfoRow label="Email" value={user.email} icon="mail-outline" />
-              <InfoRow label="Téléphone" value={user.telephone} icon="phone-portrait-outline" field="telephone" keyboardType="phone-pad" />
+              <InfoRow 
+                label="Téléphone" 
+                value={user.telephone} 
+                icon="phone-portrait-outline" 
+                field="telephone" 
+                keyboardType="phone-pad"
+                inputRef={telephoneRef}
+                onSubmitEditing={() => communeRef.current?.focus()}
+              />
               <View style={styles.locationContainer}>
-                <InfoRow label="Commune" value={user.commune} icon="location-outline" field="commune" />
+                <InfoRow 
+                  label="Commune" 
+                  value={user.commune} 
+                  icon="location-outline" 
+                  field="commune"
+                  inputRef={communeRef}
+                  onSubmitEditing={() => quartierRef.current?.focus()}
+                />
                 <View style={styles.divider} />
-                <InfoRow label="Quartier" value={user.quartier} icon="navigate-outline" field="quartier" />
+                <InfoRow 
+                  label="Quartier" 
+                  value={user.quartier} 
+                  icon="navigate-outline" 
+                  field="quartier"
+                  inputRef={quartierRef}
+                  onSubmitEditing={() => nomPereRef.current?.focus()}
+                />
               </View>
             </View>
           </View>
@@ -274,8 +348,26 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.card}>
               <InfoRow label="Sexe" value={user.sexe === 'M' ? 'Masculin' : 'Féminin'} icon="male-female-outline" />
-              <InfoRow label="Nom du Père" value={user.nom_pere} icon="person-outline" field="nom_pere" />
-              <InfoRow label="Nom de la Mère" value={user.nom_mere} icon="person-outline" field="nom_mere" />
+              <InfoRow 
+                label="Nom du Père" 
+                value={user.nom_pere} 
+                icon="person-outline" 
+                field="nom_pere"
+                inputRef={nomPereRef}
+                onSubmitEditing={() => nomMereRef.current?.focus()}
+              />
+              <InfoRow 
+                label="Nom de la Mère" 
+                value={user.nom_mere} 
+                icon="person-outline" 
+                field="nom_mere"
+                inputRef={nomMereRef}
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  // Fermer le clavier et potentiellement déclencher la sauvegarde
+                  nomMereRef.current?.blur();
+                }}
+              />
             </View>
           </View>
 
@@ -293,7 +385,7 @@ export default function ProfileScreen() {
               )}
             </TouchableOpacity>
             {editing && (
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => {setEditing(false); fetchProfile();}}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => {setEditing(false); fetchProfile(token);}}>
                 <ThemedText style={styles.cancelBtnText}>Annuler l'édition</ThemedText>
               </TouchableOpacity>
             )}

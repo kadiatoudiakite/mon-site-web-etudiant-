@@ -1,19 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  TextInput, 
-  TouchableOpacity, 
-  KeyboardAvoidingView, 
-  Platform, 
-  ScrollView,
-  Alert,
-  ActivityIndicator
-} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import {
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    TextInput,
+    TouchableOpacity,
+    View
+} from 'react-native';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
-import { Ionicons } from '@expo/vector-icons';
 import { API_URL } from './(config)/config';
 
 
@@ -27,7 +27,8 @@ export default function RegisterScreen() {
     email: '',
     password: '',
     id_filiere: 1,
-    id_niveau: 1
+    id_niveau: 1,
+    sexe: 'M'
   });
 
   const handleRegister = async () => {
@@ -108,6 +109,24 @@ export default function RegisterScreen() {
               />
             </View>
 
+            <View style={[styles.inputWrapper, { paddingVertical: 10 }]}>
+              <Ionicons name="person-outline" size={20} color="#6366f1" style={styles.icon} />
+              <View style={{ flexDirection: 'row', flex: 1, justifyContent: 'space-around' }}>
+                <TouchableOpacity 
+                  style={[styles.genderBtn, formData.sexe === 'M' && styles.genderBtnActive]}
+                  onPress={() => setFormData({...formData, sexe: 'M'})}
+                >
+                  <ThemedText style={[styles.genderText, formData.sexe === 'M' && styles.genderTextActive]}>Homme</ThemedText>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.genderBtn, formData.sexe === 'F' && styles.genderBtnActive]}
+                  onPress={() => setFormData({...formData, sexe: 'F'})}
+                >
+                  <ThemedText style={[styles.genderText, formData.sexe === 'F' && styles.genderTextActive]}>Femme</ThemedText>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <ThemedText style={[styles.sectionLabel, { marginTop: 20 }]}>SÉCURITÉ</ThemedText>
 
             <View style={styles.inputWrapper}>
@@ -173,4 +192,8 @@ const styles = StyleSheet.create({
   btnDisabled: { opacity: 0.7 },
   loginBack: { marginTop: 25, alignItems: 'center' },
   loginBackText: { color: '#6b7280', fontWeight: '600' },
+  genderBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: '#e5e7eb' },
+  genderBtnActive: { backgroundColor: '#e0e7ff', borderColor: '#818cf8' },
+  genderText: { fontSize: 14, color: '#6b7280' },
+  genderTextActive: { color: '#4f46e5', fontWeight: 'bold' },
 });

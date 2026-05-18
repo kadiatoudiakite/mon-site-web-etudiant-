@@ -1,17 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Dimensions,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
@@ -45,8 +46,12 @@ export default function LoginScreen() {
       const data = await response.json();
       console.log('Données reçues:', data);
 
-      if (data.success) {
-        // Redirection explicite vers le dossier des onglets
+      if (data.success && data.data.token) {
+        // Sauvegarder le token et les infos utilisateur
+        await AsyncStorage.setItem('token', data.data.token);
+        await AsyncStorage.setItem('user', JSON.stringify(data.data.user));
+        
+        // Redirection vers le dossier des onglets
         router.replace('/(tabs)/home');
       } else {
         Alert.alert('Erreur', data.message || 'Identifiants incorrects');

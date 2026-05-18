@@ -41,10 +41,17 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="statut"
+        name="candidature"
         options={{
-          title: 'Statut',
-          tabBarIcon: ({ color }) => <Ionicons name="stats-chart" size={24} color={color} />,
+          title: 'Candidatures',
+          tabBarIcon: ({ color }) => <Ionicons name="document-text-outline" size={24} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="notifications_etudiant"
+        options={{
+          title: 'Alertes',
+          tabBarIcon: ({ color }) => <Ionicons name="notifications" size={24} color={color} />,
         }}
       />
     </Tabs>

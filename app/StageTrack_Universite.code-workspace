@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"path": "../../StageTrack_Universite"
+		},
+		{
+			"path": "../../backend-stagetrack"
+		},
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../StageTrack_Entreprise"
+		}
+	],
+	"settings": {}
+}
