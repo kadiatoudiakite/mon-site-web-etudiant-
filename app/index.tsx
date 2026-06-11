@@ -1,24 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Dimensions,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
 import { ThemedText } from '../components/themed-text';
 import { ThemedView } from '../components/themed-view';
 import { API_URL } from './(config)/config';
-
-const { width } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -26,39 +24,31 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
+  const passwordRef = useRef<TextInput>(null);
 
   const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert('Champs requis', 'Veuillez saisir votre email et mot de passe.');
       return;
     }
-
     setLoading(true);
     try {
-      console.log('Tentative de connexion vers:', `${API_URL}/etudiants/login`);
       const response = await fetch(`${API_URL}/etudiants/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-
-      console.log('Statut réponse:', response.status);
       const data = await response.json();
-      console.log('Données reçues:', data);
-
       if (data.success && data.data.token) {
-        // Sauvegarder le token et les infos utilisateur
         await AsyncStorage.setItem('token', data.data.token);
         await AsyncStorage.setItem('user', JSON.stringify(data.data.user));
-        
-        // Redirection vers le dossier des onglets
         router.replace('/(tabs)/home');
       } else {
         Alert.alert('Erreur', data.message || 'Identifiants incorrects');
       }
     } catch (error) {
-      console.error('Erreur Fetch Login:', error);
-      Alert.alert('Erreur de connexion', 'Le serveur est injoignable. Vérifiez que votre ordinateur et votre téléphone sont sur le même réseau Wi-Fi.');
+      Alert.alert('Erreur de connexion', 'Le serveur est injoignable. Vérifiez votre connexion réseau.');
     } finally {
       setLoading(false);
     }
@@ -67,25 +57,48 @@ export default function LoginScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          
-          <View style={styles.header}>
-            <View style={styles.logoOuter}>
-              <View
-                style={[styles.logoInner, { backgroundColor: '#6366f1' }]}
-              >
-                <ThemedText style={styles.logoText}>ST</ThemedText>
-              </View>
-            </View>
-            <ThemedText type="title" style={styles.title}>StageTrack</ThemedText>
-            <ThemedText style={styles.subtitle}>Votre avenir commence ici</ThemedText>
-          </View>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
 
+          {/* ── Hero gradient ── */}
+          <LinearGradient colors={['#4f46e5', '#7c3aed', '#a855f7']} style={styles.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+            {/* Decorative circles */}
+            <View style={styles.circle1} />
+            <View style={styles.circle2} />
+
+            <View style={styles.logoWrapper}>
+              <LinearGradient colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0.1)']} style={styles.logoGlass}>
+                <ThemedText style={styles.logoText}>ST</ThemedText>
+              </LinearGradient>
+            </View>
+            <ThemedText style={styles.heroTitle}>StageTrack</ThemedText>
+            <ThemedText style={styles.heroSub}>Portail Étudiant · Stages & Candidatures</ThemedText>
+
+            {/* Feature pills */}
+            <View style={styles.pillRow}>
+              {['🎓 Offres', '📄 Candidatures', '📊 Suivi'].map((p) => (
+                <View key={p} style={styles.pill}>
+                  <ThemedText style={styles.pillText}>{p}</ThemedText>
+                </View>
+              ))}
+            </View>
+          </LinearGradient>
+
+          {/* ── Login Card ── */}
           <View style={styles.card}>
-            <ThemedText type="subtitle" style={styles.cardTitle}>Connexion Étudiant</ThemedText>
-            
-            <View style={styles.inputWrapper}>
-              <Ionicons name="mail-outline" size={20} color="#6366f1" style={styles.inputIcon} />
+            <View style={styles.cardHeaderRow}>
+              <View style={styles.cardAccent} />
+              <ThemedText style={styles.cardTitle}>Connexion Étudiant</ThemedText>
+            </View>
+            <ThemedText style={styles.cardSub}>Accédez à votre espace personnel</ThemedText>
+
+            {/* Email */}
+            <View style={[styles.inputWrapper, focusedField === 'email' && styles.inputWrapperFocused]}>
+              <Ionicons name="mail-outline" size={20} color={focusedField === 'email' ? '#6366f1' : '#94a3b8'} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Email universitaire"
@@ -93,22 +106,38 @@ export default function LoginScreen() {
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
-                placeholderTextColor="#9ca3af"
+                autoCorrect={false}
+                autoComplete="email"
+                placeholderTextColor="#94a3b8"
+                returnKeyType="next"
+                onFocus={() => setFocusedField('email')}
+                onBlur={() => setFocusedField(null)}
+                onSubmitEditing={() => passwordRef.current?.focus()}
               />
+              {email.includes('@') && <Ionicons name="checkmark-circle" size={18} color="#10b981" />}
             </View>
 
-            <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={20} color="#6366f1" style={styles.inputIcon} />
+            {/* Password */}
+            <View style={[styles.inputWrapper, focusedField === 'password' && styles.inputWrapperFocused]}>
+              <Ionicons name="lock-closed-outline" size={20} color={focusedField === 'password' ? '#6366f1' : '#94a3b8'} style={styles.inputIcon} />
               <TextInput
+                ref={passwordRef}
                 style={styles.input}
                 placeholder="Mot de passe"
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
-                placeholderTextColor="#9ca3af"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="password"
+                placeholderTextColor="#94a3b8"
+                returnKeyType="done"
+                onFocus={() => setFocusedField('password')}
+                onBlur={() => setFocusedField(null)}
+                onSubmitEditing={handleLogin}
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#9ca3af" />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 6 }}>
+                <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color="#94a3b8" />
               </TouchableOpacity>
             </View>
 
@@ -116,32 +145,45 @@ export default function LoginScreen() {
               <ThemedText style={styles.forgotText}>Mot de passe oublié ?</ThemedText>
             </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={[styles.loginBtn, loading && styles.btnDisabled]} 
+            {/* Login button */}
+            <TouchableOpacity
+              style={[styles.loginBtn, loading && styles.btnDisabled]}
               onPress={handleLogin}
               disabled={loading}
             >
-              <View
-                style={[styles.gradientBtn, { backgroundColor: '#6366f1' }]}
-              >
-                {loading ? <ActivityIndicator color="#fff" /> : <ThemedText style={styles.loginBtnText}>Se connecter</ThemedText>}
-              </View>
+              <LinearGradient colors={['#6366f1', '#4f46e5']} style={styles.gradientBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+                {loading
+                  ? <ActivityIndicator color="#fff" />
+                  : <>
+                      <Ionicons name="log-in-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
+                      <ThemedText style={styles.loginBtnText}>Se connecter</ThemedText>
+                    </>
+                }
+              </LinearGradient>
             </TouchableOpacity>
 
+            {/* Divider */}
             <View style={styles.divider}>
               <View style={styles.line} />
               <ThemedText style={styles.dividerText}>OU</ThemedText>
               <View style={styles.line} />
             </View>
 
-            <View style={styles.footer}>
-              <ThemedText style={styles.footerLabel}>Pas encore de compte ?</ThemedText>
-              <TouchableOpacity onPress={() => router.push('/register')}>
-                <ThemedText style={styles.registerText}>Créer mon compte</ThemedText>
-              </TouchableOpacity>
-            </View>
+            {/* Register link */}
+            <TouchableOpacity style={styles.registerCard} onPress={() => router.push('/register')}>
+              <Ionicons name="person-add-outline" size={20} color="#6366f1" style={{ marginRight: 10 }} />
+              <View style={{ flex: 1 }}>
+                <ThemedText style={styles.registerCardTitle}>Nouveau sur StageTrack ?</ThemedText>
+                <ThemedText style={styles.registerCardSub}>Créez votre compte étudiant gratuitement</ThemedText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#6366f1" />
+            </TouchableOpacity>
           </View>
 
+          {/* Footer */}
+          <ThemedText style={styles.footerNote}>
+            🔒 Connexion sécurisée · Données protégées
+          </ThemedText>
         </ScrollView>
       </KeyboardAvoidingView>
     </ThemedView>
@@ -149,29 +191,90 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scrollContent: { flexGrow: 1, padding: 24, justifyContent: 'center' },
-  header: { alignItems: 'center', marginBottom: 40 },
-  logoOuter: { padding: 4, borderRadius: 24, backgroundColor: '#f3f4f6' },
-  logoInner: { width: 70, height: 70, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-  logoText: { color: '#fff', fontSize: 28, fontWeight: '900' },
-  title: { fontSize: 32, fontWeight: '900', marginTop: 15, color: '#1f2937' },
-  subtitle: { color: '#6b7280', fontSize: 16, marginTop: 5 },
-  card: { backgroundColor: '#fff', borderRadius: 32, padding: 30, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 20, elevation: 10 },
-  cardTitle: { fontSize: 20, marginBottom: 25, textAlign: 'center', color: '#374151' },
-  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f9fafb', borderRadius: 16, paddingHorizontal: 16, marginBottom: 16, borderWidth: 1, borderColor: '#f3f4f6' },
+  container: { flex: 1, backgroundColor: '#f1f5f9' },
+  scrollContent: { flexGrow: 1 },
+
+  // Hero
+  hero: {
+    paddingTop: Platform.OS === 'ios' ? 70 : 55,
+    paddingBottom: 55,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  circle1: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.06)', top: -60, right: -60 },
+  circle2: { position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.06)', bottom: 10, left: -40 },
+  logoWrapper: { marginBottom: 16 },
+  logoGlass: { width: 80, height: 80, borderRadius: 26, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  logoText: { color: '#fff', fontSize: 30, fontWeight: '900' },
+  heroTitle: { fontSize: 30, fontWeight: '900', color: '#fff', letterSpacing: 0.5 },
+  heroSub: { fontSize: 13, color: 'rgba(255,255,255,0.78)', marginTop: 6, marginBottom: 20, textAlign: 'center' },
+  pillRow: { flexDirection: 'row', gap: 8 },
+  pill: { backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  pillText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+
+  // Card
+  card: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: -24,
+    borderRadius: 28,
+    padding: 28,
+    shadowColor: '#4f46e5',
+    shadowOpacity: 0.1,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+  cardHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+  cardAccent: { width: 4, height: 22, borderRadius: 2, backgroundColor: '#6366f1', marginRight: 10 },
+  cardTitle: { fontSize: 20, fontWeight: '900', color: '#1e293b' },
+  cardSub: { fontSize: 13, color: '#94a3b8', marginBottom: 24, fontWeight: '500', marginLeft: 14 },
+
+  // Inputs
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8fafc',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    marginBottom: 14,
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+    height: 56,
+  },
+  inputWrapperFocused: {
+    borderColor: '#6366f1',
+    backgroundColor: '#fafaff',
+  },
   inputIcon: { marginRight: 12 },
-  input: { flex: 1, height: 56, fontSize: 16, color: '#1f2937' },
-  forgotBtn: { alignSelf: 'flex-end', marginBottom: 25 },
-  forgotText: { color: '#6366f1', fontWeight: '600', fontSize: 14 },
-  loginBtn: { height: 56, borderRadius: 16, overflow: 'hidden' },
-  gradientBtn: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loginBtnText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  btnDisabled: { opacity: 0.7 },
-  divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 30 },
-  line: { flex: 1, height: 1, backgroundColor: '#f3f4f6' },
-  dividerText: { marginHorizontal: 15, color: '#9ca3af', fontSize: 12, fontWeight: 'bold' },
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  footerLabel: { color: '#6b7280', fontSize: 14 },
-  registerText: { color: '#6366f1', fontWeight: 'bold', fontSize: 14, marginLeft: 8 },
+  // paddingVertical: 0 et includeFontPadding: false = fix critique Android
+  input: {
+    flex: 1,
+    fontSize: 15,
+    color: '#1e293b',
+    paddingVertical: 0,
+    includeFontPadding: false,
+  },
+
+  forgotBtn: { alignSelf: 'flex-end', marginBottom: 22, marginTop: -2 },
+  forgotText: { color: '#6366f1', fontWeight: '700', fontSize: 13 },
+
+  loginBtn: { height: 56, borderRadius: 16, overflow: 'hidden', marginBottom: 4 },
+  gradientBtn: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  loginBtnText: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  btnDisabled: { opacity: 0.65 },
+
+  divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 22 },
+  line: { flex: 1, height: 1, backgroundColor: '#e2e8f0' },
+  dividerText: { marginHorizontal: 14, color: '#94a3b8', fontSize: 12, fontWeight: '700' },
+
+  registerCard: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#f5f3ff', borderRadius: 16,
+    padding: 16, borderWidth: 1, borderColor: '#ede9fe',
+  },
+  registerCardTitle: { fontSize: 14, fontWeight: '800', color: '#4f46e5' },
+  registerCardSub: { fontSize: 12, color: '#7c3aed', marginTop: 2 },
+
+  footerNote: { textAlign: 'center', color: '#94a3b8', fontSize: 12, marginVertical: 24, fontWeight: '500' },
 });

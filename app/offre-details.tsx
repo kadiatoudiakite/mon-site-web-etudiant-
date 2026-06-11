@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -6,6 +7,7 @@ import {
     Dimensions,
     Image,
     Linking,
+    Platform,
     ScrollView,
     StyleSheet,
     TouchableOpacity,
@@ -24,18 +26,14 @@ export default function OffreDetailsScreen() {
   const [offre, setOffre] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchOffreDetails();
-  }, []);
+  useEffect(() => { fetchOffreDetails(); }, []);
 
   const fetchOffreDetails = async () => {
     try {
-      // On récupère toutes les offres et on filtre pour avoir les détails (ou une API dédiée si dispo)
       const response = await fetch(`${API_URL}/etudiants/offres`);
       const data = await response.json();
       if (data.success) {
-        const found = data.data.find((o: any) => o.id == id);
-        setOffre(found);
+        setOffre(data.data.find((o: any) => o.id == id));
       }
     } catch (error) {
       console.error(error);
@@ -52,156 +50,254 @@ export default function OffreDetailsScreen() {
 
   const isImage = (filename: string) => /\.(jpg|jpeg|png|gif|webp)$/i.test(filename);
 
+  const formatDate = (d: string) => d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }) : null;
+
   if (loading) {
     return (
       <ThemedView style={styles.centered}>
-        <ActivityIndicator size="large" color="#6366f1" />
+        <LinearGradient colors={['#f5f3ff', '#ede9fe']} style={styles.loadingCircle}>
+          <ActivityIndicator size="large" color="#6366f1" />
+        </LinearGradient>
+        <ThemedText style={styles.loadingText}>Chargement…</ThemedText>
       </ThemedView>
     );
   }
 
   if (!offre) return null;
 
+  const orgName = offre.entreprise_nom || offre.universite_nom;
+  const isEntreprise = !!offre.id_entreprise;
+
   return (
     <ThemedView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Banner Image */}
-        <View style={styles.imageContainer}>
+
+        {/* ── Hero Banner ── */}
+        <View style={styles.heroBanner}>
           {offre.fichier && isImage(offre.fichier) ? (
-            <Image source={{ uri: getFileUri(offre.fichier)! }} style={styles.bannerImage} />
+            <Image source={{ uri: getFileUri(offre.fichier)! }} style={styles.heroBannerImage} />
           ) : (
-            <View style={styles.placeholderBanner}>
-              <Ionicons name="briefcase" size={80} color="#e2e8f0" />
-            </View>
+            <LinearGradient colors={['#4f46e5', '#7c3aed', '#a855f7']} style={styles.heroBannerPlaceholder}>
+              <View style={styles.heroCircle1} />
+              <View style={styles.heroCircle2} />
+              <View style={styles.heroBriefcaseIcon}>
+                <Ionicons name="briefcase" size={50} color="rgba(255,255,255,0.9)" />
+              </View>
+              <ThemedText style={styles.heroPlaceholderText}>Offre de Stage</ThemedText>
+            </LinearGradient>
           )}
+          {/* Gradient overlay at bottom */}
+          <LinearGradient colors={['transparent', 'rgba(0,0,0,0.35)']} style={styles.heroOverlay} />
+
+          {/* Back button */}
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={24} color="#1e293b" />
+            <Ionicons name="chevron-back" size={22} color="#1e293b" />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.detailsBox}>
-          {/* Badge & Meta */}
+        {/* ── Content card ── */}
+        <View style={styles.contentCard}>
+
+          {/* Meta row */}
           <View style={styles.metaRow}>
-            <View style={styles.typeBadge}>
-              <ThemedText style={styles.typeText}>{offre.domaine_nom}</ThemedText>
+            {offre.domaine_nom && (
+              <View style={styles.domainBadge}>
+                <Ionicons name="grid-outline" size={11} color="#6366f1" />
+                <ThemedText style={styles.domainBadgeText}>{offre.domaine_nom}</ThemedText>
+              </View>
+            )}
+            <View style={styles.dateBadge}>
+              <Ionicons name="time-outline" size={11} color="#94a3b8" />
+              <ThemedText style={styles.dateBadgeText}>{formatDate(offre.created_at)}</ThemedText>
             </View>
-            <ThemedText style={styles.dateText}>Publié le {new Date(offre.created_at).toLocaleDateString()}</ThemedText>
           </View>
 
+          {/* Title */}
           <ThemedText style={styles.title}>{offre.titre}</ThemedText>
 
-          {/* Entreprise Info */}
-          <View style={styles.orgCard}>
-            <View style={styles.orgLogoContainer}>
-              <Ionicons name={offre.id_entreprise ? "business" : "school"} size={24} color="#6366f1" />
-            </View>
+          {/* Organisation card */}
+          <TouchableOpacity
+            style={styles.orgCard}
+            activeOpacity={0.85}
+            onPress={() => router.push({
+              pathname: '/organisme-offres',
+              params: { id: offre.id_entreprise || offre.id_universite, type: isEntreprise ? 'entreprise' : 'universite', name: orgName },
+            })}
+          >
+            <LinearGradient colors={isEntreprise ? ['#ede9fe', '#ddd6fe'] : ['#e0f2fe', '#bae6fd']} style={styles.orgIconBox}>
+              <Ionicons name={isEntreprise ? 'business' : 'school'} size={22} color={isEntreprise ? '#6366f1' : '#0891b2'} />
+            </LinearGradient>
             <View style={{ flex: 1 }}>
-              <ThemedText style={styles.orgName}>{offre.entreprise_nom || offre.universite_nom}</ThemedText>
-              <ThemedText style={styles.orgSub}>{offre.id_entreprise ? 'Entreprise' : 'Université'}</ThemedText>
+              <ThemedText style={styles.orgName}>{orgName}</ThemedText>
+              <ThemedText style={styles.orgType}>{isEntreprise ? 'Entreprise partenaire' : 'Université partenaire'}</ThemedText>
             </View>
-            <TouchableOpacity 
-                style={styles.viewOrgBtn}
-                onPress={() => router.push({
-                    pathname: '/organisme-offres',
-                    params: { id: offre.id_entreprise || offre.id_universite, type: offre.id_entreprise ? 'entreprise' : 'universite', name: offre.entreprise_nom || offre.universite_nom }
-                })}
-            >
-              <ThemedText style={styles.viewOrgText}>Voir profil</ThemedText>
-            </TouchableOpacity>
-          </View>
+            <View style={styles.orgLinkBtn}>
+              <ThemedText style={styles.orgLinkText}>Voir profil</ThemedText>
+              <Ionicons name="chevron-forward" size={14} color="#6366f1" />
+            </View>
+          </TouchableOpacity>
 
-          {/* Quick Info Grid */}
-          <View style={styles.grid}>
-            <View style={styles.gridItem}>
-              <Ionicons name="time-outline" size={20} color="#6366f1" />
-              <ThemedText style={styles.gridLabel}>Durée</ThemedText>
-              <ThemedText style={styles.gridVal}>{offre.duree || '6 mois'}</ThemedText>
+          {/* Quick info grid */}
+          <View style={styles.infoGrid}>
+            <View style={styles.infoCell}>
+              <LinearGradient colors={['#f5f3ff', '#ede9fe']} style={styles.infoCellIcon}>
+                <Ionicons name="time-outline" size={20} color="#6366f1" />
+              </LinearGradient>
+              <ThemedText style={styles.infoCellLabel}>Durée</ThemedText>
+              <ThemedText style={styles.infoCellVal}>{offre.duree || '6 mois'}</ThemedText>
             </View>
-            <View style={styles.gridItem}>
-              <Ionicons name="calendar-outline" size={20} color="#6366f1" />
-              <ThemedText style={styles.gridLabel}>Début</ThemedText>
-              <ThemedText style={styles.gridVal}>
-                {offre.date_debut ? new Date(offre.date_debut).toLocaleDateString() : 'Dès que possible'}
+            <View style={[styles.infoCell, styles.infoCellMid]}>
+              <LinearGradient colors={['#f0fdf4', '#dcfce7']} style={styles.infoCellIcon}>
+                <Ionicons name="calendar-outline" size={20} color="#10b981" />
+              </LinearGradient>
+              <ThemedText style={styles.infoCellLabel}>Début</ThemedText>
+              <ThemedText style={styles.infoCellVal}>
+                {formatDate(offre.date_debut) || 'Dès que possible'}
               </ThemedText>
             </View>
+            <View style={styles.infoCell}>
+              <LinearGradient colors={['#fff7ed', '#fed7aa']} style={styles.infoCellIcon}>
+                <Ionicons name="location-outline" size={20} color="#f97316" />
+              </LinearGradient>
+              <ThemedText style={styles.infoCellLabel}>Lieu</ThemedText>
+              <ThemedText style={styles.infoCellVal}>{offre.lieu || 'À définir'}</ThemedText>
+            </View>
           </View>
 
-          {/* Description */}
+          {/* Description section */}
           <View style={styles.section}>
-            <ThemedText style={styles.sectionTitle}>À propos du stage</ThemedText>
-            <ThemedText style={styles.descriptionText}>{offre.description}</ThemedText>
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.sectionAccent} />
+              <ThemedText style={styles.sectionTitle}>À propos du stage</ThemedText>
+            </View>
+            <ThemedText style={styles.descText}>{offre.description}</ThemedText>
           </View>
 
-          {/* Document attachment if not image */}
+          {/* PDF attachment */}
           {offre.fichier && !isImage(offre.fichier) && (
-            <TouchableOpacity 
-              style={styles.attachmentCard}
+            <TouchableOpacity
+              style={styles.attachCard}
               onPress={() => Linking.openURL(getFileUri(offre.fichier)!)}
+              activeOpacity={0.85}
             >
-              <Ionicons name="document-text" size={30} color="#ef4444" />
-              <View style={{ marginLeft: 15, flex: 1 }}>
-                <ThemedText style={styles.attachmentTitle}>Document joint (PDF/Doc)</ThemedText>
-                <ThemedText style={styles.attachmentSub}>Cliquez pour ouvrir le fichier</ThemedText>
+              <LinearGradient colors={['#fff1f2', '#ffe4e6']} style={styles.attachIcon}>
+                <Ionicons name="document-text" size={24} color="#f43f5e" />
+              </LinearGradient>
+              <View style={{ flex: 1 }}>
+                <ThemedText style={styles.attachTitle}>Document joint</ThemedText>
+                <ThemedText style={styles.attachSub}>Appuyez pour ouvrir le PDF</ThemedText>
               </View>
-              <Ionicons name="download-outline" size={20} color="#94a3b8" />
+              <View style={styles.downloadBtn}>
+                <Ionicons name="download-outline" size={18} color="#6366f1" />
+              </View>
             </TouchableOpacity>
           )}
+
+          {/* Spacer for footer */}
+          <View style={{ height: 20 }} />
         </View>
       </ScrollView>
 
-      {/* Footer Action */}
+      {/* ── Footer CTA ── */}
       <View style={styles.footer}>
-        <TouchableOpacity 
+        <View style={styles.footerInner}>
+          <View>
+            <ThemedText style={styles.footerOffreLabel}>Offre sélectionnée</ThemedText>
+            <ThemedText style={styles.footerOfreTitre} numberOfLines={1}>{offre.titre}</ThemedText>
+          </View>
+          <TouchableOpacity
             style={styles.applyBtn}
             onPress={() => router.push({ pathname: '/postuler', params: { offreId: offre.id, titre: offre.titre } })}
-        >
-          <ThemedText style={styles.applyBtnText}>Postuler maintenant</ThemedText>
-          <Ionicons name="arrow-forward" size={20} color="#fff" />
-        </TouchableOpacity>
+          >
+            <LinearGradient colors={['#6366f1', '#4f46e5']} style={styles.applyBtnGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+              <ThemedText style={styles.applyBtnText}>Postuler</ThemedText>
+              <Ionicons name="arrow-forward" size={18} color="#fff" />
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       </View>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  
-  imageContainer: { width: width, height: 300, backgroundColor: '#f1f5f9' },
-  bannerImage: { width: '100%', height: '100%' },
-  placeholderBanner: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  backBtn: { position: 'absolute', top: 50, left: 20, width: 45, height: 45, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10 },
+  container: { flex: 1, backgroundColor: '#f1f5f9' },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f8fafc' },
+  loadingCircle: { width: 80, height: 80, borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
+  loadingText: { color: '#94a3b8', marginTop: 14, fontSize: 14, fontWeight: '600' },
 
-  detailsBox: { flex: 1, backgroundColor: '#fff', marginTop: -30, borderTopLeftRadius: 35, borderTopRightRadius: 35, padding: 25 },
-  
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
-  typeBadge: { backgroundColor: '#f5f3ff', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
-  typeText: { color: '#6366f1', fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-  dateText: { color: '#94a3b8', fontSize: 12, fontWeight: '600' },
-  
-  title: { fontSize: 24, fontWeight: '900', color: '#1e293b', marginBottom: 20, lineHeight: 32 },
+  // Hero
+  heroBanner: { width, height: 280, position: 'relative' },
+  heroBannerImage: { width: '100%', height: '100%' },
+  heroBannerPlaceholder: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  heroCircle1: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.08)', top: -50, right: -40 },
+  heroCircle2: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.06)', bottom: -30, left: -30 },
+  heroBriefcaseIcon: { width: 90, height: 90, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.15)', justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
+  heroPlaceholderText: { color: 'rgba(255,255,255,0.8)', fontSize: 16, fontWeight: '700' },
+  heroOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 100 },
+  backBtn: {
+    position: 'absolute', top: Platform.OS === 'ios' ? 54 : 40, left: 18,
+    width: 44, height: 44, borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    justifyContent: 'center', alignItems: 'center',
+    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 4,
+  },
 
-  orgCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f8fafc', padding: 15, borderRadius: 20, marginBottom: 25 },
-  orgLogoContainer: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', marginRight: 15 },
-  orgName: { fontSize: 16, fontWeight: '800', color: '#1e293b' },
-  orgSub: { fontSize: 12, color: '#64748b', fontWeight: '600' },
-  viewOrgBtn: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0' },
-  viewOrgText: { fontSize: 12, fontWeight: '700', color: '#6366f1' },
+  // Content
+  contentCard: {
+    backgroundColor: '#fff',
+    marginTop: -28,
+    borderTopLeftRadius: 32, borderTopRightRadius: 32,
+    padding: 24,
+    flex: 1,
+    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, elevation: 4,
+  },
 
-  grid: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 30 },
-  gridItem: { width: (width - 70) / 2, backgroundColor: '#f8fafc', padding: 15, borderRadius: 20 },
-  gridLabel: { fontSize: 11, color: '#94a3b8', fontWeight: '700', textTransform: 'uppercase', marginTop: 8 },
-  gridVal: { fontSize: 14, color: '#1e293b', fontWeight: '800', marginTop: 2 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, gap: 8 },
+  domainBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f5f3ff', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, gap: 4 },
+  domainBadgeText: { fontSize: 11, color: '#6366f1', fontWeight: '800', textTransform: 'uppercase' },
+  dateBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  dateBadgeText: { fontSize: 12, color: '#94a3b8', fontWeight: '600' },
 
-  section: { marginBottom: 30 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#1e293b', marginBottom: 12 },
-  descriptionText: { fontSize: 15, color: '#475569', lineHeight: 26 },
+  title: { fontSize: 22, fontWeight: '900', color: '#1e293b', marginBottom: 20, lineHeight: 30 },
 
-  attachmentCard: { flexDirection: 'row', alignItems: 'center', padding: 18, backgroundColor: '#fff1f2', borderRadius: 20, borderWidth: 1, borderColor: '#ffe4e6' },
-  attachmentTitle: { fontSize: 14, fontWeight: '800', color: '#1e293b' },
-  attachmentSub: { fontSize: 12, color: '#f43f5e', fontWeight: '600', marginTop: 2 },
+  orgCard: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#f8fafc', borderRadius: 18,
+    padding: 14, marginBottom: 24,
+    borderWidth: 1, borderColor: '#e2e8f0',
+  },
+  orgIconBox: { width: 46, height: 46, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  orgName: { fontSize: 15, fontWeight: '800', color: '#1e293b' },
+  orgType: { fontSize: 12, color: '#64748b', fontWeight: '600', marginTop: 2 },
+  orgLinkBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', gap: 3 },
+  orgLinkText: { fontSize: 11, fontWeight: '700', color: '#6366f1' },
 
-  footer: { padding: 20, paddingBottom: 40, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
-  applyBtn: { backgroundColor: '#6366f1', height: 65, borderRadius: 22, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12, shadowColor: '#6366f1', shadowOpacity: 0.3, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
-  applyBtnText: { color: '#fff', fontSize: 18, fontWeight: '900' },
+  infoGrid: { flexDirection: 'row', marginBottom: 28, gap: 10 },
+  infoCell: { flex: 1, backgroundColor: '#f8fafc', borderRadius: 16, padding: 14, alignItems: 'center' },
+  infoCellMid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#e2e8f0' },
+  infoCellIcon: { width: 42, height: 42, borderRadius: 13, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
+  infoCellLabel: { fontSize: 10, color: '#94a3b8', fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
+  infoCellVal: { fontSize: 13, color: '#1e293b', fontWeight: '800', textAlign: 'center' },
+
+  section: { marginBottom: 24 },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  sectionAccent: { width: 4, height: 20, borderRadius: 2, backgroundColor: '#6366f1', marginRight: 10 },
+  sectionTitle: { fontSize: 17, fontWeight: '900', color: '#1e293b' },
+  descText: { fontSize: 15, color: '#475569', lineHeight: 26 },
+
+  attachCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#ffe4e6', marginBottom: 8, padding: 16, backgroundColor: '#fff' },
+  attachIcon: { width: 48, height: 48, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginRight: 14 },
+  attachTitle: { fontSize: 14, fontWeight: '800', color: '#1e293b' },
+  attachSub: { fontSize: 12, color: '#f43f5e', fontWeight: '600', marginTop: 2 },
+  downloadBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#f5f3ff', justifyContent: 'center', alignItems: 'center' },
+
+  // Footer
+  footer: { backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#f1f5f9', padding: 16, paddingBottom: Platform.OS === 'ios' ? 32 : 20 },
+  footerInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  footerOffreLabel: { fontSize: 11, color: '#94a3b8', fontWeight: '700', textTransform: 'uppercase' },
+  footerOfreTitre: { fontSize: 14, fontWeight: '800', color: '#1e293b', maxWidth: width * 0.5 },
+  applyBtn: { height: 52, borderRadius: 16, overflow: 'hidden', minWidth: 130 },
+  applyBtnGradient: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  applyBtnText: { color: '#fff', fontSize: 15, fontWeight: '900' },
 });

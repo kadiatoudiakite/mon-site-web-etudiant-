@@ -10,11 +10,11 @@ import Constants from 'expo-constants';
 const getApiUrl = () => {
   // En mode développement, on récupère l'IP de l'ordinateur qui fait tourner le serveur
   const debuggerHost = Constants.expoConfig?.hostUri;
-  // Remplacer 'localhost' par votre IP Wi-Fi actuelle car localhost échoue souvent sur émulateur/mobile
-  const localhost = debuggerHost ? debuggerHost.split(':')[0] : '192.168.137.198';
-  
+  // Récupère l'hôte fourni par Expo (ex: "192.168.1.198:19000") ou utilise un fallback
+  const host = debuggerHost ? debuggerHost.split(':')[0] : '192.168.1.198';
+
   // URL de base de l'API (assurez-vous que votre serveur backend écoute sur toutes les interfaces, ex: 0.0.0.0)
-  return `http://${localhost}:5000/api`;
+  return `http://${host}:5000/api`;
 };
 
 export const API_URL = getApiUrl();
