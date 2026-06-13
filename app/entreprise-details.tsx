@@ -83,7 +83,11 @@ export default function EntrepriseDetailsScreen() {
           {/* Logo */}
           <View style={styles.logoWrapper}>
             {entreprise.logo && entreprise.logo.length > 5 ? (
-              <Image source={{ uri: entreprise.logo }} style={styles.logo} resizeMode="contain" />
+              <Image 
+                source={{ uri: (entreprise.logo.startsWith('http') || entreprise.logo.startsWith('data:image')) ? entreprise.logo : `${API_URL.replace('/api', '')}${entreprise.logo.startsWith('/') ? '' : '/'}${entreprise.logo}` }} 
+                style={styles.logo} 
+                resizeMode="contain" 
+              />
             ) : (
               <LinearGradient colors={['rgba(255,255,255,0.3)', 'rgba(255,255,255,0.15)']} style={styles.logoFallback}>
                 <ThemedText style={styles.logoInitials}>{initials || '?'}</ThemedText>

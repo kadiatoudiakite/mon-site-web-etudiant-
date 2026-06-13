@@ -44,6 +44,7 @@ export default function OffreDetailsScreen() {
 
   const getFileUri = (filename: string) => {
     if (!filename) return null;
+    if (filename.startsWith('http') || filename.startsWith('data:image')) return filename;
     const cleanPath = filename.startsWith('/') ? filename : `/uploads/${filename}`;
     return `${UPLOADS_BASE}${cleanPath}`;
   };
@@ -124,9 +125,17 @@ export default function OffreDetailsScreen() {
               params: { id: offre.id_entreprise || offre.id_universite, type: isEntreprise ? 'entreprise' : 'universite', name: orgName },
             })}
           >
-            <LinearGradient colors={isEntreprise ? ['#ede9fe', '#ddd6fe'] : ['#e0f2fe', '#bae6fd']} style={styles.orgIconBox}>
-              <Ionicons name={isEntreprise ? 'business' : 'school'} size={22} color={isEntreprise ? '#6366f1' : '#0891b2'} />
-            </LinearGradient>
+            {(offre.entreprise_logo || offre.universite_logo) ? (
+              <Image 
+                source={{ uri: getFileUri(offre.entreprise_logo || offre.universite_logo)! }} 
+                style={{ width: 46, height: 46, borderRadius: 14, marginRight: 12 }} 
+                resizeMode="cover"
+              />
+            ) : (
+              <LinearGradient colors={isEntreprise ? ['#ede9fe', '#ddd6fe'] : ['#e0f2fe', '#bae6fd']} style={styles.orgIconBox}>
+                <Ionicons name={isEntreprise ? 'business' : 'school'} size={22} color={isEntreprise ? '#6366f1' : '#0891b2'} />
+              </LinearGradient>
+            )}
             <View style={{ flex: 1 }}>
               <ThemedText style={styles.orgName}>{orgName}</ThemedText>
               <ThemedText style={styles.orgType}>{isEntreprise ? 'Entreprise partenaire' : 'Université partenaire'}</ThemedText>
@@ -141,14 +150,14 @@ export default function OffreDetailsScreen() {
           <View style={styles.infoGrid}>
             <View style={styles.infoCell}>
               <LinearGradient colors={['#f5f3ff', '#ede9fe']} style={styles.infoCellIcon}>
-                <Ionicons name="time-outline" size={20} color="#6366f1" />
+                <Ionicons name="time-outline" size={15 } color="#6366f1" />
               </LinearGradient>
               <ThemedText style={styles.infoCellLabel}>Durée</ThemedText>
-              <ThemedText style={styles.infoCellVal}>{offre.duree || '6 mois'}</ThemedText>
+              <ThemedText style={styles.infoCellVal}>{offre.duree || 'Non précisée'}</ThemedText>
             </View>
-            <View style={[styles.infoCell, styles.infoCellMid]}>
+            <View style={styles.infoCell}>
               <LinearGradient colors={['#f0fdf4', '#dcfce7']} style={styles.infoCellIcon}>
-                <Ionicons name="calendar-outline" size={20} color="#10b981" />
+                <Ionicons name="play-outline" size={20} color="#10b981" />
               </LinearGradient>
               <ThemedText style={styles.infoCellLabel}>Début</ThemedText>
               <ThemedText style={styles.infoCellVal}>
@@ -156,12 +165,15 @@ export default function OffreDetailsScreen() {
               </ThemedText>
             </View>
             <View style={styles.infoCell}>
-              <LinearGradient colors={['#fff7ed', '#fed7aa']} style={styles.infoCellIcon}>
-                <Ionicons name="location-outline" size={20} color="#f97316" />
+              <LinearGradient colors={['#fff1f2', '#ffe4e6']} style={styles.infoCellIcon}>
+                <Ionicons name="stop-outline" size={20} color="#f43f5e" />
               </LinearGradient>
-              <ThemedText style={styles.infoCellLabel}>Lieu</ThemedText>
-              <ThemedText style={styles.infoCellVal}>{offre.lieu || 'À définir'}</ThemedText>
+              <ThemedText style={styles.infoCellLabel}>Fin (Limite)</ThemedText>
+              <ThemedText style={styles.infoCellVal}>
+                {formatDate(offre.date_fin) || 'Non précisée'}
+              </ThemedText>
             </View>
+         
           </View>
 
           {/* Description section */}
@@ -273,9 +285,9 @@ const styles = StyleSheet.create({
   orgLinkBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0', gap: 3 },
   orgLinkText: { fontSize: 11, fontWeight: '700', color: '#6366f1' },
 
-  infoGrid: { flexDirection: 'row', marginBottom: 28, gap: 10 },
-  infoCell: { flex: 1, backgroundColor: '#f8fafc', borderRadius: 16, padding: 14, alignItems: 'center' },
-  infoCellMid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#e2e8f0' },
+  infoGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 28, gap: 10 },
+  infoCell: { width: '48%', backgroundColor: '#f8fafc', borderRadius: 16, padding: 14, alignItems: 'center' },
+  infoCellMid: {},
   infoCellIcon: { width: 42, height: 42, borderRadius: 13, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
   infoCellLabel: { fontSize: 10, color: '#94a3b8', fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
   infoCellVal: { fontSize: 13, color: '#1e293b', fontWeight: '800', textAlign: 'center' },

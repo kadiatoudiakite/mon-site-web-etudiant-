@@ -9,21 +9,28 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#6366f1',
+        tabBarActiveTintColor: '#4f46e5',
+        tabBarInactiveTintColor: '#94a3b8',
         headerShown: false,
+        tabBarLabelStyle: {
+          fontWeight: '800',
+          fontSize: 10,
+          marginBottom: 6,
+        },
         tabBarStyle: {
           height: 75,
-          paddingBottom: 20,
+          paddingBottom: 15,
           paddingTop: 10,
-          borderTopLeftRadius: 35,
-          borderTopRightRadius: 35,
-          backgroundColor: colorScheme === 'dark' ? '#111827' : '#fff',
+          borderTopLeftRadius: 36,
+          borderTopRightRadius: 36,
+          backgroundColor: colorScheme === 'dark' ? '#0f172a' : '#ffffff',
           position: 'absolute',
           borderTopWidth: 0,
-          elevation: 20,
-          shadowColor: '#000',
-          shadowOpacity: 0.1,
-          shadowRadius: 15,
+          elevation: 24,
+          shadowColor: '#4f46e5',
+          shadowOpacity: 0.08,
+          shadowRadius: 20,
+          shadowOffset: { width: 0, height: -5 },
         },
       }}>
       <Tabs.Screen
@@ -53,7 +60,16 @@ export default function TabLayout() {
           title: 'Alertes',
           tabBarIcon: ({ color }) => <Ionicons name="notifications" size={24} color={color} />,
         }}
-      />
+      />  
+      <Tabs.Screen
+  name="rapport"
+  options={{
+    title: 'Rapports',
+    tabBarIcon: ({ color }) => (
+      <Ionicons name="document-text" size={24} color={color} />
+    ),
+  }}
+/>
     </Tabs>
   );
 }

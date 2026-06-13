@@ -79,15 +79,21 @@ export default function EntreprisesScreen() {
             key={`${org.type}-${org.id}`} 
             style={styles.listCard} 
             activeOpacity={0.8}
-            onPress={() => router.push({
-              pathname: '/organisme-offres',
-              params: { id: org.id, type: org.type, name: org.nom }
-            })}
+            onPress={() => {
+              if (org.type === 'entreprise') {
+                router.push({ pathname: '/entreprise-details', params: { id: org.id } });
+              } else {
+                router.push({
+                  pathname: '/organisme-offres',
+                  params: { id: org.id, type: org.type, name: org.nom }
+                });
+              }
+            }}
           >
             <View style={styles.logoBox}>
-              {org.logo ? (
+              {org.logo && org.logo.length > 5 ? (
                 <Image 
-                  source={{ uri: org.logo.startsWith('http') ? org.logo : `${API_URL.replace('/api', '')}${org.logo}` }} 
+                  source={{ uri: (org.logo.startsWith('http') || org.logo.startsWith('data:image')) ? org.logo : `${API_URL.replace('/api', '')}${org.logo.startsWith('/') ? '' : '/'}${org.logo}` }} 
                   style={styles.logo} 
                 />
               ) : (
@@ -111,8 +117,10 @@ export default function EntreprisesScreen() {
 
               <View style={styles.cardFooter}>
                 <View style={styles.footerItem}>
-                  <Ionicons name="layers-outline" size={12} color="#94a3b8" />
-                  <ThemedText style={styles.footerText}>Voir toutes les offres</ThemedText>
+                  <Ionicons name={org.type === 'entreprise' ? "business-outline" : "layers-outline"} size={12} color="#94a3b8" />
+                  <ThemedText style={styles.footerText}>
+                    {org.type === 'entreprise' ? 'Voir le profil détaillé' : 'Voir toutes les offres'}
+                  </ThemedText>
                 </View>
                 <Ionicons name="chevron-forward" size={16} color="#cbd5e1" />
               </View>

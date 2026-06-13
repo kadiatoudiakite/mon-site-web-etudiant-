@@ -33,9 +33,9 @@ export function ThemedText({
 }
 
 const styles = StyleSheet.create({
-  default: { fontSize: 16, lineHeight: 24 },
-  defaultSemiBold: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  title: { fontSize: 32, fontWeight: 'bold', lineHeight: 32 },
-  subtitle: { fontSize: 20, fontWeight: 'bold' },
-  link: { lineHeight: 30, fontSize: 16, color: '#6366f1' },
+  default: { fontSize: 15, lineHeight: 24, color: '#334155' },
+  defaultSemiBold: { fontSize: 15, lineHeight: 24, fontWeight: '700', color: '#1e293b' },
+  title: { fontSize: 30, fontWeight: '900', lineHeight: 36, color: '#0f172a', letterSpacing: -0.5 },
+  subtitle: { fontSize: 20, fontWeight: '800', color: '#1e293b', letterSpacing: -0.3 },
+  link: { lineHeight: 30, fontSize: 15, color: '#4f46e5', fontWeight: '700' },
 });

@@ -139,7 +139,7 @@ export default function OffresScreen() {
 
   const getFileUri = (filename: string) => {
     if (!filename) return null;
-    if (filename.startsWith('http')) return filename;
+    if (filename.startsWith('http') || filename.startsWith('data:image')) return filename;
     const cleanPath = filename.startsWith('/') ? filename : `/uploads/${filename}`;
     return `${UPLOADS_BASE}${cleanPath}`;
   };
@@ -172,11 +172,19 @@ export default function OffresScreen() {
             {/* Header Offre */}
             <View style={styles.publisherRow}>
               <View style={styles.avatarContainer}>
-                <Ionicons 
-                  name={offre.id_entreprise ? "business" : "school"} 
-                  size={24} 
-                  color="#6366f1" 
-                />
+                {(offre.entreprise_logo || offre.universite_logo) ? (
+                  <Image 
+                    source={{ uri: getFileUri(offre.entreprise_logo || offre.universite_logo)! }} 
+                    style={{ width: '100%', height: '100%', borderRadius: 14 }} 
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Ionicons 
+                    name={offre.id_entreprise ? "business" : "school"} 
+                    size={24} 
+                    color="#6366f1" 
+                  />
+                )}
               </View>
               <View style={styles.publisherMeta}>
                 <ThemedText style={styles.publisherName}>
@@ -187,7 +195,7 @@ export default function OffresScreen() {
                 </ThemedText>
               </View>
               <View style={styles.statutBadge}>
-                 <ThemedText style={styles.statutText}>{offre.statut || 'Ouvert'}</ThemedText>
+                 <ThemedText style={styles.statutText}>{offre.statut}</ThemedText>
               </View>
             </View>
 
@@ -298,7 +306,15 @@ export default function OffresScreen() {
                     comments.map((item, idx) => (
                       <View key={idx} style={styles.commentItem}>
                         <View style={styles.commentAvatar}>
-                          <ThemedText style={styles.avatarText}>{item.etudiant_nom?.[0]}</ThemedText>
+                          {item.etudiant_photo ? (
+                            <Image 
+                              source={{ uri: getFileUri(item.etudiant_photo)! }} 
+                              style={{ width: '100%', height: '100%', borderRadius: 16 }} 
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <ThemedText style={styles.avatarText}>{item.etudiant_nom?.[0]}</ThemedText>
+                          )}
                         </View>
                         <View style={styles.commentBubble}>
                           <ThemedText style={styles.commentUser}>{item.etudiant_nom}</ThemedText>
